@@ -4,9 +4,10 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const readline = require("readline");
 const { execSync, spawn } = require("child_process");
 
-const PORT = 3456;
+const PORT = parseInt(process.env.PORT, 10) || 3456;
 const TMUX_CONTROL = path.join(__dirname, "tmux-control.cjs");
 const PUBLIC_DIR = path.join(__dirname, "public");
 const MAX_BUFFER_LINES = 500;
@@ -20,7 +21,7 @@ You have the following tool available — a CLI script you run via shell:
 
 ## tmux-control.cjs commands
 
-# Start a new terminal (opens a macOS Terminal window with Claude Code-ready env)
+# Start a new terminal window with a Claude Code-ready environment
 node ${TMUX_CONTROL} --start <name> <working-dir>
 
 # Send a command to a terminal
@@ -142,6 +143,9 @@ const state = {
   goal: "",
   terminalCount: "auto",
   model: "sonnet",
+  workerModel: "haiku",   // model used by worker agents (can differ from controller)
+  githubRepo: "",         // raw GitHub input from UI (owner/repo or full URL)
+  workDir: "",            // resolved absolute path used as agent working directory
   iterations: 0,          // total iterations requested
   currentIteration: 0,    // 0 = initial build, 1+ = improvement iterations
   sessions: [],
@@ -217,9 +221,52 @@ function stopPolling() {
   }
 }
 
+// --- Git clone helper ---
+
+/**
+ * Clones or updates a GitHub repository into a local workspaces/ directory.
+ * @param {string} repoInput - "owner/repo" shorthand or full https/ssh URL
+ * @param {string|undefined} targetDir - optional override for clone destination
+ * @returns {string} resolved absolute path to the repo directory
+ */
+function cloneOrPullRepo(repoInput, targetDir) {
+  let repoUrl = repoInput.trim();
+  if (!repoUrl.startsWith("https://") && !repoUrl.startsWith("git@")) {
+    repoUrl = `https://github.com/${repoUrl}`;
+  }
+
+  // Derive a filesystem-safe slug from the URL path: "owner/repo" → "owner-repo"
+  const urlObj = new URL(repoUrl);
+  const slug = urlObj.pathname
+    .replace(/^\//, "")
+    .replace(/\.git$/, "")
+    .replace(/\//g, "-");
+
+  const resolvedDir = targetDir
+    ? path.resolve(targetDir)
+    : path.join(__dirname, "workspaces", slug);
+
+  // Ensure parent directory exists
+  fs.mkdirSync(path.dirname(resolvedDir), { recursive: true });
+
+  if (fs.existsSync(path.join(resolvedDir, ".git"))) {
+    console.log(`[supervibes] Pulling latest in ${resolvedDir}`);
+    try {
+      execSync("git pull --ff-only", { cwd: resolvedDir, encoding: "utf-8", timeout: 60000 });
+    } catch (e) {
+      console.warn("[supervibes] git pull failed, using existing checkout:", e.message);
+    }
+  } else {
+    console.log(`[supervibes] Cloning ${repoUrl} → ${resolvedDir}`);
+    execSync(`git clone "${repoUrl}" "${resolvedDir}"`, { encoding: "utf-8", timeout: 120000 });
+  }
+
+  return resolvedDir;
+}
+
 // --- Controller process ---
 
-function buildPrompt(goal, terminalCount, model, iteration) {
+function buildPrompt(goal, terminalCount, model, iteration, workerModel, workDir) {
   let terminalInstruction = "";
   if (terminalCount === "auto") {
     terminalInstruction = "Decide how many terminals to use based on the goal. If possible, operate in parallel to improve dev speed.";
@@ -227,7 +274,12 @@ function buildPrompt(goal, terminalCount, model, iteration) {
     terminalInstruction = `Use exactly ${terminalCount} terminal(s). Name them appropriately for the task.`;
   }
 
-  const modelInstruction = `When launching Claude Code in each terminal, use: claude --dangerously-skip-permissions --model ${model || "sonnet"}`;
+  const wModel = workerModel || model || "sonnet";
+  const modelInstruction = `When launching Claude Code in each terminal, use: claude --dangerously-skip-permissions --model ${wModel}`;
+
+  const workDirInstruction = workDir
+    ? `\n\n## Working Directory\n\nThe project is located at:\n\n    ${workDir}\n\nWhen starting agent terminals, always pass this path as the working directory:\n\n    node ${TMUX_CONTROL} --start <name> "${workDir}"`
+    : "";
 
   let goalSection = "";
   if (iteration === 0) {
@@ -245,11 +297,11 @@ The project below was already built in a previous round. Your job now:
 Original goal for context: ${goal}`;
   }
 
-  return `${SYSTEM_PROMPT}\n\n## Terminal count\n\n${terminalInstruction}\n\n## Model\n\n${modelInstruction}\n\n${goalSection}`;
+  return `${SYSTEM_PROMPT}\n\n## Terminal count\n\n${terminalInstruction}\n\n## Model\n\n${modelInstruction}${workDirInstruction}\n\n${goalSection}`;
 }
 
-function spawnController(goal, terminalCount, model, iteration) {
-  const prompt = buildPrompt(goal, terminalCount, model, iteration || 0);
+function spawnController(goal, terminalCount, model, iteration, workerModel, workDir) {
+  const prompt = buildPrompt(goal, terminalCount, model, iteration || 0, workerModel, workDir);
 
   const env = Object.assign({}, process.env);
   delete env.CLAUDECODE;
@@ -271,6 +323,8 @@ function spawnController(goal, terminalCount, model, iteration) {
   state.goal = goal;
   state.terminalCount = terminalCount;
   state.model = model || "sonnet";
+  state.workerModel = workerModel || state.model;
+  state.workDir = workDir || "";
   state.controllerOutput = [];
   state.sessions = [];
 
@@ -382,7 +436,7 @@ function spawnController(goal, terminalCount, model, iteration) {
 
       // Small delay before next iteration
       setTimeout(() => {
-        spawnController(state.goal, state.terminalCount, state.model, state.currentIteration);
+        spawnController(state.goal, state.terminalCount, state.model, state.currentIteration, state.workerModel, state.workDir);
       }, 2000);
     } else {
       state.running = false;
@@ -469,19 +523,42 @@ const server = http.createServer(async (req, res) => {
       ? "auto"
       : parseInt(body.terminalCount, 10);
     const model = body.model || "sonnet";
+    const workerModel = body.workerModel || model;
     const iterations = Math.min(Math.max(parseInt(body.iterations) || 0, 0), 5);
+
+    // Resolve working directory (clone GitHub repo if provided)
+    let workDir = (body.workDir || "").trim();
+    const githubRepo = (body.githubRepo || "").trim();
+    if (githubRepo) {
+      try {
+        workDir = cloneOrPullRepo(githubRepo, workDir || undefined);
+      } catch (err) {
+        return sendJson(res, 500, { error: "Git clone failed: " + err.message });
+      }
+    }
 
     state.iterations = iterations;
     state.currentIteration = 0;
     state.stopped = false;
+    state.githubRepo = githubRepo;
 
-    spawnController(goal, terminalCount, model, 0);
-    return sendJson(res, 200, { ok: true });
+    spawnController(goal, terminalCount, model, 0, workerModel, workDir);
+    return sendJson(res, 200, { ok: true, workDir });
   }
 
   if (pathname === "/api/stop" && req.method === "POST") {
     stopController();
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (pathname === "/api/shutdown" && req.method === "POST") {
+    if (state.running) stopController();
+    sendJson(res, 200, { ok: true });
+    setTimeout(() => {
+      console.log("[supervibes] Shutdown requested via web UI — exiting.");
+      process.exit(0);
+    }, 400);
+    return;
   }
 
   if (pathname === "/api/status" && req.method === "GET") {
@@ -490,6 +567,9 @@ const server = http.createServer(async (req, res) => {
       goal: state.goal,
       terminalCount: state.terminalCount,
       model: state.model,
+      workerModel: state.workerModel,
+      githubRepo: state.githubRepo,
+      workDir: state.workDir,
       iterations: state.iterations,
       currentIteration: state.currentIteration,
       sessions: state.sessions,
@@ -511,6 +591,9 @@ const server = http.createServer(async (req, res) => {
       goal: state.goal,
       terminalCount: state.terminalCount,
       model: state.model,
+      workerModel: state.workerModel,
+      githubRepo: state.githubRepo,
+      workDir: state.workDir,
       iterations: state.iterations,
       currentIteration: state.currentIteration,
       controllerOutput: state.controllerOutput,
@@ -550,6 +633,70 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Dashboard: http://localhost:${PORT}`);
+// --- Port conflict helpers ---
+
+function getPortOwnerPid(port) {
+  try {
+    const out = execSync(`fuser ${port}/tcp 2>/dev/null`, { encoding: "utf-8" });
+    return out.trim().split(/\s+/)[0] || null;
+  } catch (_) { return null; }
+}
+
+function isOwnProcess(pid) {
+  try {
+    const cmd = execSync(`ps -p ${pid} -o args=`, { encoding: "utf-8" }).trim();
+    return cmd.includes("server.cjs");
+  } catch (_) { return false; }
+}
+
+function startListening() {
+  server.listen(PORT, () => {
+    console.log(`Dashboard: http://localhost:${PORT}`);
+  });
+}
+
+server.on("error", (err) => {
+  if (err.code !== "EADDRINUSE") throw err;
+
+  const pid = getPortOwnerPid(PORT);
+  const isOwn = pid && isOwnProcess(pid);
+
+  if (!isOwn) {
+    console.error(
+      `[supervibes] Port ${PORT} is in use by another process` +
+      (pid ? ` (PID ${pid})` : "") + `.\n` +
+      `  Run on a different port:  PORT=3457 node server.cjs`
+    );
+    process.exit(1);
+  }
+
+  console.warn(
+    `\n[supervibes] A previous server is already running on port ${PORT} (PID ${pid}).` +
+    `\n  It may have an active orchestration run in progress.`
+  );
+
+  if (!process.stdin.isTTY) {
+    console.error(
+      `  Cannot prompt in non-interactive mode.\n` +
+      `  Stop PID ${pid} manually, or set PORT=<other> to use a different port.`
+    );
+    process.exit(1);
+  }
+
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  rl.question("  Kill it and start fresh? [y/N] ", (answer) => {
+    rl.close();
+    if (answer.trim().toLowerCase() === "y") {
+      try { execSync(`kill ${pid}`); } catch (_) {}
+      setTimeout(startListening, 1500);
+    } else {
+      console.log(
+        "  Exiting. Stop the other server first, or run:\n" +
+        `    PORT=3457 node server.cjs`
+      );
+      process.exit(0);
+    }
+  });
 });
+
+startListening();
