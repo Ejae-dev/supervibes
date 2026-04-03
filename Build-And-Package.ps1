@@ -4,12 +4,12 @@
 
 .DESCRIPTION
     Runs on the DEVELOPER machine (Windows, Revit 2025 installed, .NET 8 SDK installed).
-    End-user machines need ONLY Revit 2025 — no dev tools required.
+    End-user machines need ONLY Revit 2025 -- no dev tools required.
 
     Steps performed:
       1. Build SuperVibes4D.dll in Release mode
       2. Auto-install Inno Setup if not already present
-      3. Compile the Inno Setup script → SuperVibes4D_Setup_<version>.exe
+      3. Compile the Inno Setup script -> SuperVibes4D_Setup_<version>.exe
       4. Print the path to the finished installer
 
 .PARAMETER Version
@@ -31,7 +31,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-# ── Paths ──────────────────────────────────────────────────────────────────
+# Paths
 $repoRoot    = $PSScriptRoot
 $projPath    = Join-Path $repoRoot "src\SuperVibes4D\SuperVibes4D.csproj"
 $buildOut    = Join-Path $repoRoot "src\SuperVibes4D\bin\Release\net8.0-windows"
@@ -39,19 +39,13 @@ $innoScript  = Join-Path $repoRoot "installer\inno\SuperVibes4D.iss"
 $outputDir   = Join-Path $repoRoot "installer\output"
 $addinSrc    = Join-Path $repoRoot "src\SuperVibes4D\SuperVibes4D.addin"
 
-# ── Helper: check Revit 2025 is installed ──────────────────────────────────
+# Check Revit 2025 is installed
 $revitExe = "C:\Program Files\Autodesk\Revit 2025\Revit.exe"
 if (-not (Test-Path $revitExe)) {
-    Write-Error @"
-Revit 2025 does not appear to be installed at:
-  $revitExe
-
-The plugin cannot be built without RevitAPI.dll.
-Install Revit 2025 from your Autodesk account and try again.
-"@
+    Write-Error "Revit 2025 not found at: $revitExe`nInstall Revit 2025 from your Autodesk account and try again."
 }
 
-# ── Step 1: Build the plugin ───────────────────────────────────────────────
+# Step 1: Build
 if (-not $SkipBuild) {
     Write-Host ""
     Write-Host "Step 1/3  Building SuperVibes4D (Release|x64)..." -ForegroundColor Cyan
@@ -59,7 +53,7 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { Write-Error "dotnet build failed." }
     Write-Host "Build succeeded." -ForegroundColor Green
 } else {
-    Write-Host "Step 1/3  Skipping build (--SkipBuild specified)." -ForegroundColor Yellow
+    Write-Host "Step 1/3  Skipping build (-SkipBuild specified)." -ForegroundColor Yellow
 }
 
 $dllPath = Join-Path $buildOut "SuperVibes4D.dll"
@@ -67,7 +61,7 @@ if (-not (Test-Path $dllPath)) {
     Write-Error "SuperVibes4D.dll not found at:`n  $dllPath`nRun without -SkipBuild to build first."
 }
 
-# ── Step 2: Ensure Inno Setup is installed ─────────────────────────────────
+# Step 2: Ensure Inno Setup is installed
 Write-Host ""
 Write-Host "Step 2/3  Checking for Inno Setup..." -ForegroundColor Cyan
 
@@ -78,29 +72,29 @@ $isccPaths = @(
 $iscc = $isccPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
 
 if (-not $iscc) {
-    Write-Host "  Inno Setup not found — installing via winget..." -ForegroundColor Yellow
+    Write-Host "  Inno Setup not found -- installing via winget..." -ForegroundColor Yellow
     winget install JRSoftware.InnoSetup --silent --accept-source-agreements
-    if ($LASTEXITCODE -ne 0) { Write-Error "winget install of Inno Setup failed. Install manually from https://jrsoftware.org/isdl.php" }
-
-    # Refresh path
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "winget install of Inno Setup failed. Install manually from https://jrsoftware.org/isdl.php"
+    }
     $iscc = $isccPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $iscc) { Write-Error "Inno Setup installed but iscc.exe not found. Open a new shell and re-run." }
+    if (-not $iscc) {
+        Write-Error "Inno Setup installed but iscc.exe not found. Open a new shell and re-run."
+    }
 }
-Write-Host "  Inno Setup found: $iscc" -ForegroundColor Green
+Write-Host "  Inno Setup: $iscc" -ForegroundColor Green
 
-# ── Step 3: Compile the Inno Setup script ─────────────────────────────────
+# Step 3: Compile installer
 Write-Host ""
 Write-Host "Step 3/3  Compiling installer..." -ForegroundColor Cyan
 
-# Ensure output dir exists
 New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
 
 # Stage the .addin file next to the .iss so Inno can find it
-$innoDir  = Split-Path $innoScript
+$innoDir     = Split-Path $innoScript
 $stagedAddin = Join-Path $innoDir "SuperVibes4D.addin"
 Copy-Item $addinSrc $stagedAddin -Force
 
-# Pass Version and paths as defines so the .iss file needs zero editing
 & $iscc $innoScript `
     /DAppVersion=$Version `
     /DBuildOut="$buildOut" `
@@ -109,16 +103,15 @@ Copy-Item $addinSrc $stagedAddin -Force
 
 if ($LASTEXITCODE -ne 0) { Write-Error "Inno Setup compilation failed." }
 
-# ── Done ───────────────────────────────────────────────────────────────────
+# Done
 $outputExe = Join-Path $outputDir "SuperVibes4D_Setup_$Version.exe"
 Write-Host ""
-Write-Host "═══════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host "---------------------------------------------------" -ForegroundColor Green
 Write-Host " Installer ready:" -ForegroundColor Green
 Write-Host "   $outputExe" -ForegroundColor White
 Write-Host ""
 Write-Host " Share this single .exe with your colleagues." -ForegroundColor Green
-Write-Host " They only need Revit 2025 — nothing else." -ForegroundColor Green
-Write-Host "═══════════════════════════════════════════════════" -ForegroundColor Green
+Write-Host " They only need Revit 2025 -- nothing else." -ForegroundColor Green
+Write-Host "---------------------------------------------------" -ForegroundColor Green
 
-# Open the output folder in Explorer for convenience
 Start-Process explorer.exe $outputDir
