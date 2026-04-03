@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Deploy this file to:
+  %APPDATA%\Autodesk\Revit\Addins\2025\SuperVibes4D.addin
+  and copy SuperVibes4D.dll to the same folder (or set the Assembly path below).
+-->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>SuperVibes 4D</Name>
+    <Assembly>SuperVibes4D.dll</Assembly>
+    <AddInId>A1B2C3D4-E5F6-7890-ABCD-EF1234567890</AddInId>
+    <FullClassName>SuperVibes4D.App</FullClassName>
+    <VendorId>SUPERVIBES</VendorId>
+    <VendorDescription>SuperVibes 4D Animation Tools</VendorDescription>
+  </AddIn>
+</RevitAddIns>

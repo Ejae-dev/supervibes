@@ -1,0 +1,91 @@
+using Autodesk.Revit.DB;
+
+namespace SuperVibes4D.Helpers;
+
+/// <summary>
+/// Creates and configures section boxes for 3D views.
+/// All Z values are in Revit internal units (decimal feet).
+/// </summary>
+public static class SectionBoxHelper
+{
+    /// <summary>
+    /// Builds a BoundingBoxXYZ suitable for a level section box.
+    ///
+    /// Z extents
+    ///   bottom = thisLevelElevation  - 1 ft  (cuts into slab below → reveals the floor edge)
+    ///   top    = nextLevelElevation  - 1 ft  (stops below the next slab → excludes it)
+    ///
+    /// X/Y extents use the model bounding box padded by <paramref name="xyPadFeet"/>.
+    /// </summary>
+    public static BoundingBoxXYZ BuildLevelSectionBox(
+        Document doc,
+        double thisLevelElevation,
+        double nextLevelElevation,
+        double xyPadFeet = 10.0)
+    {
+        const double zOffset = 1.0; // 1 foot
+
+        double zMin = thisLevelElevation - zOffset;
+        double zMax = nextLevelElevation - zOffset;
+
+        var (xyMin, xyMax) = GetModelXYExtents(doc, xyPadFeet);
+
+        var bb = new BoundingBoxXYZ
+        {
+            Min = new XYZ(xyMin.X, xyMin.Y, zMin),
+            Max = new XYZ(xyMax.X, xyMax.Y, zMax)
+        };
+        return bb;
+    }
+
+    /// <summary>
+    /// Returns the padded XY extents of all elements with a valid bounding box.
+    /// Falls back to ±1 000 ft when no elements have bounding boxes.
+    /// </summary>
+    public static (XYZ min, XYZ max) GetModelXYExtents(Document doc, double padFeet)
+    {
+        double minX = double.MaxValue, minY = double.MaxValue;
+        double maxX = double.MinValue, maxY = double.MinValue;
+        bool found = false;
+
+        var elems = new FilteredElementCollector(doc)
+            .WhereElementIsNotElementType()
+            .ToElements();
+
+        foreach (var e in elems)
+        {
+            var bb = e.get_BoundingBox(null);
+            if (bb == null) continue;
+            found = true;
+            if (bb.Min.X < minX) minX = bb.Min.X;
+            if (bb.Min.Y < minY) minY = bb.Min.Y;
+            if (bb.Max.X > maxX) maxX = bb.Max.X;
+            if (bb.Max.Y > maxY) maxY = bb.Max.Y;
+        }
+
+        if (!found)
+        {
+            return (new XYZ(-1000, -1000, 0), new XYZ(1000, 1000, 0));
+        }
+
+        return (
+            new XYZ(minX - padFeet, minY - padFeet, 0),
+            new XYZ(maxX + padFeet, maxY + padFeet, 0)
+        );
+    }
+
+    /// <summary>
+    /// Applies a named view template to a view.
+    /// Silently skips if the template does not exist.
+    /// </summary>
+    public static void ApplyTemplateByName(Document doc, View view, string templateName)
+    {
+        var template = new FilteredElementCollector(doc)
+            .OfClass(typeof(View))
+            .Cast<View>()
+            .FirstOrDefault(v => v.IsTemplate && v.Name == templateName);
+
+        if (template != null)
+            view.ViewTemplateId = template.Id;
+    }
+}
