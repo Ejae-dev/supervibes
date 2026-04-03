@@ -30,10 +30,12 @@ public static class SectionBoxHelper
 
         var (xyMin, xyMax) = GetModelXYExtents(doc, xyPadFeet);
 
+        // Transform must be Identity so coordinates are interpreted in world space.
         var bb = new BoundingBoxXYZ
         {
-            Min = new XYZ(xyMin.X, xyMin.Y, zMin),
-            Max = new XYZ(xyMax.X, xyMax.Y, zMax)
+            Min       = new XYZ(xyMin.X, xyMin.Y, zMin),
+            Max       = new XYZ(xyMax.X, xyMax.Y, zMax),
+            Transform = Transform.Identity
         };
         return bb;
     }

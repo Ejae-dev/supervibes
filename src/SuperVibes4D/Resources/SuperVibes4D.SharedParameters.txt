@@ -1,0 +1,10 @@
+# This is a Revit shared parameter file.
+# Do not edit manually.
+# SuperVibes 4D — version 1.0
+*META	VERSION	MINVERSION
+META	2	1
+*GROUP	ID	NAME
+GROUP	1	4D Animation
+*PARAM	GUID	NAME	DATATYPE	DATACATEGORY	GROUP	VISIBLE	DESCRIPTION	USERMODIFIABLE	HIDEWHENNOVALUE
+PARAM	f1a2b3c4-d5e6-7890-abcd-ef1234567801	4D_Sequence_Code	TEXT		1	1	Construction sequence code (e.g. L01_01_02_Structural Columns)	1	0
+PARAM	f1a2b3c4-d5e6-7890-abcd-ef1234567802	4D_Sequence_Number	INTEGER		1	1	Sequential construction order number (1, 2, 3...)	1	0

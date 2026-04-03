@@ -189,12 +189,13 @@ public class CreateWorksetViewsCommand : IExternalCommand
             .ToList();
 
         // Hide all links except the target
-        var toHide = allLinks.Where(id => id.IntegerValue != targetLinkId.IntegerValue).ToList();
+        // ElementId.Value is long in Revit 2025 — do NOT use the deprecated .IntegerValue
+        var toHide = allLinks.Where(id => id.Value != targetLinkId.Value).ToList();
         if (toHide.Count > 0)
             view.HideElements(toHide);
 
         // Ensure the target link is visible (unhide in case it was hidden before)
-        var toShow = allLinks.Where(id => id.IntegerValue == targetLinkId.IntegerValue).ToList();
+        var toShow = allLinks.Where(id => id.Value == targetLinkId.Value).ToList();
         if (toShow.Count > 0)
             view.UnhideElements(toShow);
 

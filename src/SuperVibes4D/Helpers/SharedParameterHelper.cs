@@ -73,18 +73,28 @@ public static class SharedParameterHelper
 
     private static void EnsureSharedParamFile(Autodesk.Revit.ApplicationServices.Application app)
     {
-        if (!string.IsNullOrWhiteSpace(app.SharedParametersFilename)
-            && File.Exists(app.SharedParametersFilename))
+        // Prefer the bundled definition file shipped alongside the DLL so that
+        // the GUIDs are stable across installations.
+        string assemblyDir = Path.GetDirectoryName(
+            System.Reflection.Assembly.GetExecutingAssembly().Location)!;
+        string bundled = Path.Combine(assemblyDir, "Resources", "SuperVibes4D.SharedParameters.txt");
+
+        if (File.Exists(bundled))
+        {
+            app.SharedParametersFilename = bundled;
             return;
+        }
 
-        string path = Path.Combine(
-            Path.GetTempPath(),
-            "SuperVibes4D_SharedParams.txt");
-
-        if (!File.Exists(path))
-            File.WriteAllText(path, "# SuperVibes 4D shared parameter file\n");
-
-        app.SharedParametersFilename = path;
+        // Fallback: if the bundled file is missing (e.g. during development),
+        // create a minimal temp file so the plugin still runs.
+        string temp = Path.Combine(Path.GetTempPath(), "SuperVibes4D_SharedParams.txt");
+        if (!File.Exists(temp))
+            File.WriteAllText(temp,
+                "# This is a Revit shared parameter file.\n" +
+                "*META\tVERSION\tMINVERSION\nMETA\t2\t1\n" +
+                "*GROUP\tID\tNAME\nGROUP\t1\t4D Animation\n" +
+                "*PARAM\tGUID\tNAME\tDATATYPE\tDATACATEGORY\tGROUP\tVISIBLE\n");
+        app.SharedParametersFilename = temp;
     }
 
     private static void EnsureTextParam(
