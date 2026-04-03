@@ -48,33 +48,46 @@ public static class SharedParameterHelper
 
     /// <summary>
     /// Ensures both parameters are bound to the document.
+    /// Preserves the user's existing shared parameter file — switches to the
+    /// bundled file only long enough to create the definitions, then restores.
     /// Returns true on success.
     /// </summary>
     public static bool EnsureParametersExist(Document doc)
     {
         var app = doc.Application;
-        EnsureSharedParamFile(app);
 
-        var spFile = app.OpenSharedParameterFile()
-            ?? throw new InvalidOperationException("Could not open a shared parameter file.");
+        // Save whatever the user already has set
+        string originalSpFile = app.SharedParametersFilename ?? string.Empty;
 
-        var group = spFile.Groups.get_Item(GroupName)
-                    ?? spFile.Groups.Create(GroupName);
+        try
+        {
+            // Point to our bundled definitions file
+            SetBundledParamFile(app);
 
-        var categories = BuildCategorySet(doc);
+            var spFile = app.OpenSharedParameterFile()
+                ?? throw new InvalidOperationException("Could not open the SuperVibes 4D shared parameter file.");
 
-        EnsureTextParam(doc, app, group, categories, CodeParamName);
-        EnsureIntParam(doc, app, group, categories, NumberParamName);
+            var group = spFile.Groups.get_Item(GroupName)
+                        ?? spFile.Groups.Create(GroupName);
 
-        return true;
+            var categories = BuildCategorySet(doc);
+
+            EnsureTextParam(doc, app, group, categories, CodeParamName);
+            EnsureIntParam(doc, app, group, categories, NumberParamName);
+
+            return true;
+        }
+        finally
+        {
+            // Always restore the user's original shared parameter file
+            app.SharedParametersFilename = originalSpFile;
+        }
     }
 
     // ── Internals ──────────────────────────────────────────────────────────
 
-    private static void EnsureSharedParamFile(Autodesk.Revit.ApplicationServices.Application app)
+    private static void SetBundledParamFile(Autodesk.Revit.ApplicationServices.Application app)
     {
-        // Prefer the bundled definition file shipped alongside the DLL so that
-        // the GUIDs are stable across installations.
         string assemblyDir = Path.GetDirectoryName(
             System.Reflection.Assembly.GetExecutingAssembly().Location)!;
         string bundled = Path.Combine(assemblyDir, "Resources", "SuperVibes4D.SharedParameters.txt");
@@ -85,16 +98,20 @@ public static class SharedParameterHelper
             return;
         }
 
-        // Fallback: if the bundled file is missing (e.g. during development),
-        // create a minimal temp file so the plugin still runs.
-        string temp = Path.Combine(Path.GetTempPath(), "SuperVibes4D_SharedParams.txt");
-        if (!File.Exists(temp))
-            File.WriteAllText(temp,
+        // Fallback: write a minimal valid file from the known GUIDs
+        string fallback = Path.Combine(Path.GetTempPath(), "SuperVibes4D_SharedParams.txt");
+        if (!File.Exists(fallback))
+        {
+            File.WriteAllText(fallback,
                 "# This is a Revit shared parameter file.\n" +
                 "*META\tVERSION\tMINVERSION\nMETA\t2\t1\n" +
                 "*GROUP\tID\tNAME\nGROUP\t1\t4D Animation\n" +
-                "*PARAM\tGUID\tNAME\tDATATYPE\tDATACATEGORY\tGROUP\tVISIBLE\n");
-        app.SharedParametersFilename = temp;
+                "*PARAM\tGUID\tNAME\tDATATYPE\tDATACATEGORY\tGROUP\tVISIBLE\tDESCRIPTION\tUSERMODIFIABLE\tHIDEWHENNOVALUE\n" +
+                "PARAM\tf1a2b3c4-d5e6-7890-abcd-ef1234567801\t4D_Sequence_Code\tTEXT\t\t1\t1\tConstruction sequence code\t1\t0\n" +
+                "PARAM\tf1a2b3c4-d5e6-7890-abcd-ef1234567802\t4D_Sequence_Number\tINTEGER\t\t1\t1\tSequential construction order number\t1\t0\n");
+        }
+
+        app.SharedParametersFilename = fallback;
     }
 
     private static void EnsureTextParam(
