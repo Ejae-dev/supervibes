@@ -44,7 +44,7 @@ public static class SectionBoxHelper
     /// Returns the padded XY extents of all elements with a valid bounding box.
     /// Falls back to ±1 000 ft when no elements have bounding boxes.
     /// </summary>
-    public static (XYZ min, XYZ max) GetModelXYExtents(Document doc, double padFeet)
+    public static (XYZ min, XYZ max) GetModelXYExtents(Document doc, double xyPadFeet)
     {
         double minX = double.MaxValue, minY = double.MaxValue;
         double maxX = double.MinValue, maxY = double.MinValue;
@@ -71,8 +71,8 @@ public static class SectionBoxHelper
         }
 
         return (
-            new XYZ(minX - padFeet, minY - padFeet, 0),
-            new XYZ(maxX + padFeet, maxY + padFeet, 0)
+            new XYZ(minX - xyPadFeet, minY - xyPadFeet, 0),
+            new XYZ(maxX + xyPadFeet, maxY + xyPadFeet, 0)
         );
     }
 

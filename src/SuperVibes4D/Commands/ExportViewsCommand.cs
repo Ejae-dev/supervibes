@@ -2,6 +2,7 @@ using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using SuperVibes4D.UI;
+using System.IO;
 
 namespace SuperVibes4D.Commands;
 
