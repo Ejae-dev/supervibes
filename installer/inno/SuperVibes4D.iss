@@ -77,7 +77,7 @@ VersionInfoProductName={#AppName}
 VersionInfoProductVersion={#AppVersion}
 
 
-; ── Revit 2025 prerequisite check ─────────────────────────────────
+; ── Revit 2025 prerequisite check + post-install .addin patch ─────
 [Code]
 function InitializeSetup(): Boolean;
 var
@@ -96,6 +96,27 @@ begin
   end
   else
     Result := True;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  AddinFile, Content, OldPath, NewPath: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    // Patch the Assembly element in the installed .addin to use the full
+    // absolute path for this user so Revit always finds the DLL.
+    AddinFile := ExpandConstant('{userappdata}\Autodesk\Revit\Addins\2025\SuperVibes4D.addin');
+    OldPath   := '<Assembly>SuperVibes4D\SuperVibes4D.dll</Assembly>';
+    NewPath   := '<Assembly>' +
+                 ExpandConstant('{userappdata}\Autodesk\Revit\Addins\2025\SuperVibes4D\SuperVibes4D.dll') +
+                 '</Assembly>';
+    if LoadStringFromFile(AddinFile, Content) then
+    begin
+      StringChangeEx(Content, OldPath, NewPath, False);
+      SaveStringToFile(AddinFile, Content, False);
+    end;
+  end;
 end;
 
 

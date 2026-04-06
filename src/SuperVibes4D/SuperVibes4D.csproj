@@ -51,7 +51,12 @@
           Condition="Exists('$(OutputPath)Resources\SuperVibes4D.SharedParameters.txt')"/>
     <Copy SourceFiles="$(MSBuildProjectDirectory)\SuperVibes4D.addin"
           DestinationFolder="$(RevitAddinsDir)"
-          SkipUnchangedFiles="true"/>
+          SkipUnchangedFiles="false"/>
+    <!-- Patch the Assembly element to use the full absolute path so Revit finds the DLL
+         regardless of which Windows user profile is active. -->
+    <XmlPoke XmlInputPath="$(RevitAddinsDir)SuperVibes4D.addin"
+             Query="/RevitAddIns/AddIn/Assembly"
+             Value="$(RevitPluginDir)SuperVibes4D.dll" />
     <Message Text="SuperVibes 4D deployed to $(RevitPluginDir)" Importance="high"/>
   </Target>
 
