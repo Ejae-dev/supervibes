@@ -57,16 +57,15 @@ public partial class ExportViewsWindow : Window
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
-        // Use WPF FolderBrowserDialog equivalent via WinForms interop
-        using var dlg = new System.Windows.Forms.FolderBrowserDialog
+        // Microsoft.Win32.OpenFolderDialog — available in .NET 6+ / WPF, no WinForms needed
+        var dlg = new Microsoft.Win32.OpenFolderDialog
         {
-            Description         = "Select export output folder",
-            ShowNewFolderButton = true,
-            SelectedPath        = TbFolder.Text
+            Title              = "Select export output folder",
+            InitialDirectory   = TbFolder.Text
         };
 
-        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            TbFolder.Text = dlg.SelectedPath;
+        if (dlg.ShowDialog() == true)
+            TbFolder.Text = dlg.FolderName;
     }
 
     private void Ok_Click(object sender, RoutedEventArgs e)

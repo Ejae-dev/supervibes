@@ -3,7 +3,6 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>SuperVibes4D</RootNamespace>
     <AssemblyName>SuperVibes4D</AssemblyName>
     <Nullable>enable</Nullable>
