@@ -43,8 +43,12 @@
                 Text="Configure the metadata for each view. Use Up/Down to set the export order. The sequence number is prepended automatically.  Filename format:  {Seq}_{Level}_{Disc}_{Sub}_{Description}.png"/>
         </StackPanel>
 
+        <!-- Discipline / Sub-Type legend -->
+        <TextBlock Grid.Row="1" VerticalAlignment="Top" Margin="0,0,0,0" Foreground="#A6ADC8" FontSize="11"
+            Text="Discipline: 01=Structural  02=Arch  03=Fire Protection  04=Plumbing  05=HVAC  06=Electrical  00=Mixed    Sub-Type: 00=All"/>
+
         <!-- View grid -->
-        <DataGrid x:Name="DgViews" Grid.Row="1"
+        <DataGrid x:Name="DgViews" Grid.Row="1" Margin="0,18,0,0"
                   AutoGenerateColumns="False" CanUserAddRows="False"
                   CanUserDeleteRows="False" CanUserReorderColumns="False"
                   Background="#181825" RowBackground="#1E1E2E"
@@ -60,11 +64,9 @@
                 <DataGridTextColumn Header="Level Code"
                     Binding="{Binding LevelCode, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
                 <DataGridTextColumn Header="Discipline"
-                    Binding="{Binding DisciplineCode, UpdateSourceTrigger=PropertyChanged}" Width="80"
-                    ToolTip="01=Structural  02=Arch  03=Fire  04=Plumbing  05=HVAC  06=Electrical  00=Mixed"/>
+                    Binding="{Binding DisciplineCode, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
                 <DataGridTextColumn Header="Sub-Type"
-                    Binding="{Binding SubTypeCode, UpdateSourceTrigger=PropertyChanged}" Width="70"
-                    ToolTip="Sub-type within discipline. 00 = all"/>
+                    Binding="{Binding SubTypeCode, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
                 <DataGridTextColumn Header="Description"
                     Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                 <DataGridTextColumn Header="Filename Preview"
