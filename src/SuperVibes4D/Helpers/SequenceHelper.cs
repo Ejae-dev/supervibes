@@ -1,4 +1,6 @@
 using Autodesk.Revit.DB;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace SuperVibes4D.Helpers;
 
@@ -10,16 +12,17 @@ namespace SuperVibes4D.Helpers;
 ///
 /// Discipline codes
 ///   01 Structural
-///   02 Architectural
-///   03 Fire Protection
-///   04 Plumbing
-///   05 HVAC
-///   06 Electrical
+///   02 Envelope  (curtain wall / glazing / cladding)
+///   03 Architectural
+///   04 Fire Protection
+///   05 Plumbing
+///   06 HVAC
+///   07 Electrical
 /// </summary>
 public static class SequenceHelper
 {
     public record SequenceGroup(
-        string DisciplineCode,   // "01"–"06"
+        string DisciplineCode,   // "01"–"07"
         string DisciplineName,   // "Structural"
         string SequenceCode,     // "01"
         string ItemName,         // "Floors"
@@ -41,78 +44,82 @@ public static class SequenceHelper
         new("01", "Structural", "04", "Foundations",
             [BuiltInCategory.OST_StructuralFoundation]),
 
-        // ── Architectural (02) ───────────────────────────────────────────
-        new("02", "Architectural", "01", "Floors",
-            [BuiltInCategory.OST_Floors], StructuralOnly: false),
+        // ── Envelope (02) — curtain wall / glazing / cladding ────────────
+        new("02", "Envelope", "01", "Curtain Wall Panels",
+            [BuiltInCategory.OST_CurtainWallPanels]),
 
-        new("02", "Architectural", "02", "Exterior Walls",
-            [BuiltInCategory.OST_Walls]),
+        new("02", "Envelope", "02", "Curtain Wall Mullions",
+            [BuiltInCategory.OST_CurtainWallMullions]),
 
-        new("02", "Architectural", "03", "Interior Walls",
-            [BuiltInCategory.OST_Walls]),
-
-        new("02", "Architectural", "04", "Curtain Walls",
-            [BuiltInCategory.OST_CurtainWallPanels, BuiltInCategory.OST_CurtainWallMullions]),
-
-        new("02", "Architectural", "05", "Doors",
-            [BuiltInCategory.OST_Doors]),
-
-        new("02", "Architectural", "06", "Windows",
+        new("02", "Envelope", "03", "Exterior Windows",
             [BuiltInCategory.OST_Windows]),
 
-        new("02", "Architectural", "07", "Ceilings",
-            [BuiltInCategory.OST_Ceilings]),
+        // ── Architectural (03) — interior + shell ────────────────────────
+        new("03", "Architectural", "01", "Floors",
+            [BuiltInCategory.OST_Floors], StructuralOnly: false),
 
-        new("02", "Architectural", "08", "Stairs",
-            [BuiltInCategory.OST_Stairs]),
+        new("03", "Architectural", "02", "Exterior Walls",
+            [BuiltInCategory.OST_Walls]),
 
-        new("02", "Architectural", "09", "Roofs",
+        new("03", "Architectural", "03", "Interior Walls",
+            [BuiltInCategory.OST_Walls]),
+
+        new("03", "Architectural", "04", "Roofs",
             [BuiltInCategory.OST_Roofs]),
 
-        // ── Fire Protection (03) ─────────────────────────────────────────
-        new("03", "Fire Protection", "01", "Sprinkler Mains",
+        new("03", "Architectural", "05", "Doors",
+            [BuiltInCategory.OST_Doors]),
+
+        new("03", "Architectural", "06", "Ceilings",
+            [BuiltInCategory.OST_Ceilings]),
+
+        new("03", "Architectural", "07", "Stairs",
+            [BuiltInCategory.OST_Stairs]),
+
+        // ── Fire Protection (04) ─────────────────────────────────────────
+        new("04", "Fire Protection", "01", "Sprinkler Mains",
             [BuiltInCategory.OST_PipeCurves]),
 
-        new("03", "Fire Protection", "02", "Sprinkler Branches",
+        new("04", "Fire Protection", "02", "Sprinkler Branches",
             [BuiltInCategory.OST_PipeFitting]),
 
-        new("03", "Fire Protection", "03", "Sprinkler Heads",
+        new("04", "Fire Protection", "03", "Sprinkler Heads",
             [BuiltInCategory.OST_Sprinklers]),
 
-        // ── Plumbing (04) ────────────────────────────────────────────────
-        new("04", "Plumbing", "01", "Sanitary Waste",
+        // ── Plumbing (05) ────────────────────────────────────────────────
+        new("05", "Plumbing", "01", "Sanitary Waste",
             [BuiltInCategory.OST_PipeCurves]),
 
-        new("04", "Plumbing", "02", "Storm Drainage",
+        new("05", "Plumbing", "02", "Storm Drainage",
             [BuiltInCategory.OST_PipeCurves]),
 
-        new("04", "Plumbing", "03", "Domestic Water",
+        new("05", "Plumbing", "03", "Domestic Water",
             [BuiltInCategory.OST_PipeCurves]),
 
-        // ── HVAC (05) ────────────────────────────────────────────────────
-        new("05", "HVAC", "01", "Ductwork Mains",
+        // ── HVAC (06) ────────────────────────────────────────────────────
+        new("06", "HVAC", "01", "Ductwork Mains",
             [BuiltInCategory.OST_DuctCurves]),
 
-        new("05", "HVAC", "02", "Ductwork Branches",
+        new("06", "HVAC", "02", "Ductwork Branches",
             [BuiltInCategory.OST_DuctFitting]),
 
-        new("05", "HVAC", "03", "HVAC Equipment",
+        new("06", "HVAC", "03", "HVAC Equipment",
             [BuiltInCategory.OST_MechanicalEquipment]),
 
-        new("05", "HVAC", "04", "Diffusers and Grilles",
+        new("06", "HVAC", "04", "Diffusers and Grilles",
             [BuiltInCategory.OST_DuctTerminal]),
 
-        // ── Electrical (06) ──────────────────────────────────────────────
-        new("06", "Electrical", "01", "Conduit",
+        // ── Electrical (07) ──────────────────────────────────────────────
+        new("07", "Electrical", "01", "Conduit",
             [BuiltInCategory.OST_Conduit]),
 
-        new("06", "Electrical", "02", "Cable Trays",
+        new("07", "Electrical", "02", "Cable Trays",
             [BuiltInCategory.OST_CableTray]),
 
-        new("06", "Electrical", "03", "Panels and Equipment",
+        new("07", "Electrical", "03", "Panels and Equipment",
             [BuiltInCategory.OST_ElectricalEquipment]),
 
-        new("06", "Electrical", "04", "Devices and Fixtures",
+        new("07", "Electrical", "04", "Devices and Fixtures",
             [BuiltInCategory.OST_ElectricalFixtures]),
     ];
 
@@ -142,7 +149,7 @@ public static class SequenceHelper
                 bool isStructural = strParam?.AsInteger() == 1;
                 if (!isStructural) continue;
             }
-            else if (g.DisciplineCode == "02" && g.SequenceCode == "01")
+            else if (g.DisciplineCode == "03" && g.SequenceCode == "01")
             {
                 // Architectural floors = NOT structural
                 var strParam = elem.get_Parameter(BuiltInParameter.FLOOR_PARAM_IS_STRUCTURAL);
@@ -157,15 +164,36 @@ public static class SequenceHelper
     }
 
     /// <summary>
-    /// Returns the level code (e.g. "L01") for the level that hosts an element.
+    /// Returns the level code (e.g. "L01") for the level that best represents
+    /// an element's physical location, using bounding-box Z as the primary
+    /// method and falling back to hosted/level parameters.
     /// </summary>
     public static string? GetElementLevelCode(Document doc, Element elem)
     {
+        // Primary: physical Z location — find the level whose elevation is at or
+        // below the element's bounding-box bottom (+0.1 ft tolerance to avoid
+        // snapping below the level due to slab/finish geometry).
+        var bb = elem.get_BoundingBox(null);
+        if (bb != null)
+        {
+            double testZ = bb.Min.Z + 0.1;
+            var levels = GetLevelsSortedByElevation(doc);
+            Level? matched = null;
+            foreach (var lv in levels)
+            {
+                if (lv.Elevation <= testZ) matched = lv;
+                else break;
+            }
+            // If below all levels (e.g. deep foundations) fall back to lowest
+            matched ??= levels.Count > 0 ? levels[0] : null;
+            if (matched != null)
+                return LevelNamingHelper.GetViewName(matched.Name);
+        }
+
+        // Fallback: host level / level parameter
         ElementId? levelId = null;
-
-        if (elem is FamilyInstance fi && fi.Host is Level)
-            levelId = ((Level)fi.Host).Id;
-
+        if (elem is FamilyInstance fi && fi.Host is Level hostLv)
+            levelId = hostLv.Id;
         if (levelId == null || levelId == ElementId.InvalidElementId)
         {
             var p = elem.get_Parameter(BuiltInParameter.LEVEL_PARAM)
@@ -173,12 +201,26 @@ public static class SequenceHelper
                  ?? elem.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM);
             levelId = p?.AsElementId();
         }
-
         if (levelId == null || levelId == ElementId.InvalidElementId) return null;
-
         var level = doc.GetElement(levelId) as Level;
-        if (level == null) return null;
-
-        return LevelNamingHelper.GetViewName(level.Name);
+        return level != null ? LevelNamingHelper.GetViewName(level.Name) : null;
     }
+
+    /// <summary>Returns the floor-lead offset for this discipline used in construction ordering.</summary>
+    public static int GetDefaultPhaseOffset(string disciplineCode) => disciplineCode switch
+    {
+        "01" => 0,   // Structural leads
+        "02" => 4,   // Envelope is 4 floors behind structure
+        "03" => 6,   // Architectural is 2 floors behind envelope
+        _    => 8,   // MEP/Electrical after architectural
+    };
+
+    // ── Private helpers ───────────────────────────────────────────────────
+
+    private static List<Level> GetLevelsSortedByElevation(Document doc)
+        => new FilteredElementCollector(doc)
+            .OfClass(typeof(Level))
+            .Cast<Level>()
+            .OrderBy(l => l.Elevation)
+            .ToList();
 }

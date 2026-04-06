@@ -1,0 +1,199 @@
+<Window x:Class="SuperVibes4D.UI.LevelViewOptionsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SuperVibes 4D — Level View Options"
+        Width="560" Height="640"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E2E" Foreground="#CDD6F4"
+        FontFamily="Segoe UI" FontSize="13">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background"  Value="#313244"/>
+            <Setter Property="Foreground"  Value="#CDD6F4"/>
+            <Setter Property="BorderBrush" Value="#45475A"/>
+            <Setter Property="Padding"     Value="10,4"/>
+            <Setter Property="Cursor"      Value="Hand"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background"  Value="#313244"/>
+            <Setter Property="Foreground"  Value="#CDD6F4"/>
+            <Setter Property="BorderBrush" Value="#45475A"/>
+            <Setter Property="Padding"     Value="4,2"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background"  Value="#313244"/>
+            <Setter Property="Foreground"  Value="#CDD6F4"/>
+            <Setter Property="BorderBrush" Value="#45475A"/>
+            <Setter Property="Padding"     Value="4,2"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+        </Style>
+        <Style TargetType="GroupBox">
+            <Setter Property="Foreground"   Value="#CDD6F4"/>
+            <Setter Property="BorderBrush"  Value="#45475A"/>
+            <Setter Property="Margin"       Value="0,0,0,10"/>
+            <Setter Property="Padding"      Value="8,4,8,8"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Level View Options"
+                       FontSize="15" FontWeight="SemiBold" Foreground="#CBA6F7"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#A6ADC8" Margin="0,4,0,0"
+                Text="Select which levels to create section-boxed 3D views for, and configure section box offsets and view appearance settings."/>
+        </StackPanel>
+
+        <!-- Levels group box -->
+        <GroupBox Grid.Row="1" Header="Levels">
+            <StackPanel>
+                <TextBlock x:Name="TbSelectToggle"
+                           Text="Select All / None"
+                           Foreground="#CBA6F7"
+                           Cursor="Hand"
+                           Margin="0,0,0,6"
+                           MouseLeftButtonUp="SelectToggle_Click"
+                           TextDecorations="Underline"/>
+                <ScrollViewer MaxHeight="160"
+                              VerticalScrollBarVisibility="Auto"
+                              Background="#181825"
+                              Padding="4">
+                    <StackPanel x:Name="LevelsPanel"/>
+                </ScrollViewer>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Section box group box -->
+        <GroupBox Grid.Row="2" Header="Section Box">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="80"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Z Bottom Offset -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Z Bottom Offset (ft)"
+                           VerticalAlignment="Center" Margin="0,0,8,6"/>
+                <TextBox   x:Name="TbZBottom" Grid.Row="0" Grid.Column="1"
+                           Text="-1.0" Margin="0,0,8,6"/>
+                <TextBlock Grid.Row="0" Grid.Column="2"
+                           Text="Cuts into slab below to show floor edge"
+                           Foreground="#A6ADC8" FontSize="11"
+                           VerticalAlignment="Center" Margin="0,0,0,6" TextWrapping="Wrap"/>
+
+                <!-- Z Top Offset -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Z Top Offset (ft)"
+                           VerticalAlignment="Center" Margin="0,0,8,6"/>
+                <TextBox   x:Name="TbZTop" Grid.Row="1" Grid.Column="1"
+                           Text="-1.0" Margin="0,0,8,6"/>
+                <TextBlock Grid.Row="1" Grid.Column="2"
+                           Text="Stops below next slab to exclude it"
+                           Foreground="#A6ADC8" FontSize="11"
+                           VerticalAlignment="Center" Margin="0,0,0,6" TextWrapping="Wrap"/>
+
+                <!-- XY Padding -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="XY Padding (ft)"
+                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox   x:Name="TbXYPad" Grid.Row="2" Grid.Column="1"
+                           Text="10.0" Margin="0,0,8,0"/>
+                <TextBlock Grid.Row="2" Grid.Column="2"
+                           Text="Expands view beyond model extents"
+                           Foreground="#A6ADC8" FontSize="11"
+                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- View settings group box -->
+        <GroupBox Grid.Row="3" Header="View Settings">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Detail Level -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Detail Level"
+                           VerticalAlignment="Center" Margin="0,0,8,8"/>
+                <ComboBox  x:Name="CbDetailLevel" Grid.Row="0" Grid.Column="1"
+                           Margin="0,0,0,8" SelectedIndex="1">
+                    <ComboBoxItem Content="Coarse"/>
+                    <ComboBoxItem Content="Medium"/>
+                    <ComboBoxItem Content="Fine"/>
+                </ComboBox>
+
+                <!-- Visual Style -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Visual Style"
+                           VerticalAlignment="Center" Margin="0,0,8,8"/>
+                <ComboBox  x:Name="CbVisualStyle" Grid.Row="1" Grid.Column="1"
+                           Margin="0,0,0,8" SelectedIndex="3">
+                    <ComboBoxItem Content="Wireframe"/>
+                    <ComboBoxItem Content="Hidden Line"/>
+                    <ComboBoxItem Content="Shaded"/>
+                    <ComboBoxItem Content="Shading with Edges"/>
+                    <ComboBoxItem Content="Consistent Colors"/>
+                    <ComboBoxItem Content="Realistic"/>
+                </ComboBox>
+
+                <!-- View Template -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="View Template"
+                           VerticalAlignment="Center" Margin="0,0,8,8"/>
+                <ComboBox  x:Name="CbViewTemplate" Grid.Row="2" Grid.Column="1"
+                           IsEditable="True"
+                           Margin="0,0,0,8"
+                           ToolTip="Leave empty to skip template application"/>
+
+                <!-- Overwrite existing -->
+                <CheckBox  x:Name="ChkOverwrite" Grid.Row="3" Grid.Column="0"
+                           Grid.ColumnSpan="2"
+                           Content="Overwrite existing views (delete and recreate)"
+                           IsChecked="False"/>
+            </Grid>
+        </GroupBox>
+
+        <!-- Bottom bar -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock x:Name="TbStatus"
+                       Grid.Column="0"
+                       VerticalAlignment="Center"
+                       Foreground="#A6ADC8"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="Cancel" IsCancel="True" Click="Cancel_Click" Margin="0,0,8,0"/>
+                <Button Content="Create Views" IsDefault="True" Click="Ok_Click"
+                        Background="#A6E3A1" Foreground="#1E1E2E"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

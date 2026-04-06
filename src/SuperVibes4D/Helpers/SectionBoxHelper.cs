@@ -12,8 +12,8 @@ public static class SectionBoxHelper
     /// Builds a BoundingBoxXYZ suitable for a level section box.
     ///
     /// Z extents
-    ///   bottom = thisLevelElevation  - 1 ft  (cuts into slab below → reveals the floor edge)
-    ///   top    = nextLevelElevation  - 1 ft  (stops below the next slab → excludes it)
+    ///   bottom = thisLevelElevation + zBottomOffsetFt  (negative value cuts into slab below → reveals the floor edge)
+    ///   top    = nextLevelElevation + zTopOffsetFt     (negative value stops below the next slab → excludes it)
     ///
     /// X/Y extents use the model bounding box padded by <paramref name="xyPadFeet"/>.
     /// </summary>
@@ -21,12 +21,12 @@ public static class SectionBoxHelper
         Document doc,
         double thisLevelElevation,
         double nextLevelElevation,
-        double xyPadFeet = 10.0)
+        double xyPadFeet = 10.0,
+        double zBottomOffsetFt = -1.0,
+        double zTopOffsetFt = -1.0)
     {
-        const double zOffset = 1.0; // 1 foot
-
-        double zMin = thisLevelElevation - zOffset;
-        double zMax = nextLevelElevation - zOffset;
+        double zMin = thisLevelElevation + zBottomOffsetFt;
+        double zMax = nextLevelElevation + zTopOffsetFt;
 
         var (xyMin, xyMax) = GetModelXYExtents(doc, xyPadFeet);
 
