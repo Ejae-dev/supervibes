@@ -41,8 +41,13 @@ public static class SectionBoxHelper
     }
 
     /// <summary>
-    /// Returns the padded XY extents of all elements with a valid bounding box.
-    /// Falls back to ±1 000 ft when no elements have bounding boxes.
+    /// Returns the padded XY extents for a level section box.
+    ///
+    /// Strategy (in priority order):
+    ///   1. Grid lines — most reliable footprint reference in any project.
+    ///      Uses all grid endpoints, padded by <paramref name="xyPadFeet"/>.
+    ///   2. Element bounding boxes — fallback when the model has no grids.
+    ///   3. ±1 000 ft — last resort when the model is completely empty.
     /// </summary>
     public static (XYZ min, XYZ max) GetModelXYExtents(Document doc, double xyPadFeet)
     {
@@ -50,25 +55,49 @@ public static class SectionBoxHelper
         double maxX = double.MinValue, maxY = double.MinValue;
         bool found = false;
 
-        var elems = new FilteredElementCollector(doc)
-            .WhereElementIsNotElementType()
-            .ToElements();
+        // ── 1. Grid lines ────────────────────────────────────────────────────
+        var grids = new FilteredElementCollector(doc)
+            .OfClass(typeof(Grid))
+            .Cast<Grid>()
+            .ToList();
 
-        foreach (var e in elems)
+        foreach (var grid in grids)
         {
-            var bb = e.get_BoundingBox(null);
-            if (bb == null) continue;
-            found = true;
-            if (bb.Min.X < minX) minX = bb.Min.X;
-            if (bb.Min.Y < minY) minY = bb.Min.Y;
-            if (bb.Max.X > maxX) maxX = bb.Max.X;
-            if (bb.Max.Y > maxY) maxY = bb.Max.Y;
+            var curve = grid.Curve;
+            if (curve == null) continue;
+
+            foreach (var pt in new[] { curve.GetEndPoint(0), curve.GetEndPoint(1) })
+            {
+                found = true;
+                if (pt.X < minX) minX = pt.X;
+                if (pt.Y < minY) minY = pt.Y;
+                if (pt.X > maxX) maxX = pt.X;
+                if (pt.Y > maxY) maxY = pt.Y;
+            }
         }
 
+        // ── 2. Element bounding boxes (fallback when no grids) ───────────────
         if (!found)
         {
-            return (new XYZ(-1000, -1000, 0), new XYZ(1000, 1000, 0));
+            var elems = new FilteredElementCollector(doc)
+                .WhereElementIsNotElementType()
+                .ToElements();
+
+            foreach (var e in elems)
+            {
+                var bb = e.get_BoundingBox(null);
+                if (bb == null) continue;
+                found = true;
+                if (bb.Min.X < minX) minX = bb.Min.X;
+                if (bb.Min.Y < minY) minY = bb.Min.Y;
+                if (bb.Max.X > maxX) maxX = bb.Max.X;
+                if (bb.Max.Y > maxY) maxY = bb.Max.Y;
+            }
         }
+
+        // ── 3. Empty model fallback ──────────────────────────────────────────
+        if (!found)
+            return (new XYZ(-1000, -1000, 0), new XYZ(1000, 1000, 0));
 
         return (
             new XYZ(minX - xyPadFeet, minY - xyPadFeet, 0),
