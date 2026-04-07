@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WiX v4 installer for SuperVibes 4D
+  Build requirements:
+    dotnet tool install --global wix
+    wix build SuperVibes4D.wxs -o SuperVibes4D.msi
+
+  What the installer does:
+    1. Copies SuperVibes4D.dll to %APPDATA%\Autodesk\Revit\Addins\2025\
+    2. Copies SuperVibes4D.addin to the same folder
+    3. Installs the Icons subfolder alongside the DLL (optional — no icons = no crash)
+
+  Uninstall removes all of the above.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <Package
+    Name         = "SuperVibes 4D"
+    Manufacturer = "SuperVibes"
+    Version      = "1.0.0.0"
+    UpgradeCode  = "B2C3D4E5-F6A7-8901-BCDE-F12345678901"
+    Scope        = "perUser"
+    Compressed   = "yes">
+
+    <!-- Always upgrade, never allow downgrades -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SuperVibes 4D is already installed." />
+
+    <!-- Media / cabinet -->
+    <Media Id="1" Cabinet="SuperVibes4D.cab" EmbedCab="yes"/>
+
+    <!-- ── Directory layout ─────────────────────────────────────────── -->
+    <StandardDirectory Id="AppDataFolder">
+      <Directory Id="AUTODESK_DIR"  Name="Autodesk">
+        <Directory Id="REVIT_DIR"   Name="Revit">
+          <Directory Id="ADDINS_DIR" Name="Addins">
+            <Directory Id="REVIT2025_DIR" Name="2025">
+              <Directory Id="INSTALL_DIR" Name="SuperVibes4D">
+                <Directory Id="ICONS_DIR" Name="Icons"/>
+              </Directory>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- ── Features ─────────────────────────────────────────────────── -->
+    <Feature Id="MainFeature" Title="SuperVibes 4D" Level="1">
+
+      <!-- Core DLL -->
+      <Component Id="CmpDll" Directory="INSTALL_DIR" Guid="C3D4E5F6-A7B8-9012-CDEF-234567890123">
+        <File Id="SuperVibes4DDll"
+              Source="..\..\src\SuperVibes4D\bin\Release\net8.0-windows\SuperVibes4D.dll"
+              KeyPath="yes"/>
+      </Component>
+
+      <!-- .addin manifest — placed one level up in the Revit\Addins\2025\ folder -->
+      <Component Id="CmpAddin" Directory="REVIT2025_DIR" Guid="D4E5F6A7-B8C9-0123-DEF0-345678901234">
+        <File Id="SuperVibes4DAddin"
+              Source="..\..\src\SuperVibes4D\SuperVibes4D.addin"
+              KeyPath="yes"/>
+      </Component>
+
+      <!-- Optional: toolbar icons -->
+      <Component Id="CmpIcons" Directory="ICONS_DIR" Guid="E5F6A7B8-C9D0-1234-EF01-456789012345">
+        <!-- Icons are optional; the plugin loads them if present -->
+        <CreateFolder/>
+        <RemoveFolder Id="RemoveIconsDir" Directory="ICONS_DIR" On="uninstall"/>
+        <RegistryValue Root="HKCU" Key="Software\SuperVibes\4D" Name="IconsInstalled"
+                       Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+
+    </Feature>
+
+    <!-- ── Upgrade cleanup ────────────────────────────────────────────── -->
+    <Property Id="PREVIOUSVERSIONSINSTALLED" Secure="yes"/>
+
+    <!-- ── UI ────────────────────────────────────────────────────────── -->
+    <UIRef Id="WixUI_Minimal"/>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALL_DIR"/>
+
+  </Package>
+</Wix>

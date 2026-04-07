@@ -1,0 +1,104 @@
+<Window x:Class="SuperVibes4D.UI.ExportViewsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SuperVibes 4D — Export Views"
+        Width="900" Height="620"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E2E" Foreground="#CDD6F4"
+        FontFamily="Segoe UI" FontSize="13">
+
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background"  Value="#313244"/>
+            <Setter Property="Foreground"  Value="#CDD6F4"/>
+            <Setter Property="BorderBrush" Value="#45475A"/>
+            <Setter Property="Padding"     Value="10,4"/>
+            <Setter Property="Cursor"      Value="Hand"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background"  Value="#313244"/>
+            <Setter Property="Foreground"  Value="#CDD6F4"/>
+            <Setter Property="BorderBrush" Value="#45475A"/>
+            <Setter Property="Padding"     Value="4,2"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#CDD6F4"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Export Views as PNG" FontSize="15" FontWeight="SemiBold" Foreground="#CBA6F7"/>
+            <TextBlock TextWrapping="Wrap" Foreground="#A6ADC8" Margin="0,4,0,0"
+                Text="Configure the metadata for each view. Use Up/Down to set the export order. The sequence number is prepended automatically.  Filename format:  {Seq}_{Level}_{Disc}_{Sub}_{Description}.png"/>
+        </StackPanel>
+
+        <!-- Discipline / Sub-Type legend -->
+        <TextBlock Grid.Row="1" VerticalAlignment="Top" Margin="0,0,0,0" Foreground="#A6ADC8" FontSize="11"
+            Text="Discipline: 01=Structural  02=Arch  03=Fire Protection  04=Plumbing  05=HVAC  06=Electrical  00=Mixed    Sub-Type: 00=All"/>
+
+        <!-- View grid -->
+        <DataGrid x:Name="DgViews" Grid.Row="1" Margin="0,18,0,0"
+                  AutoGenerateColumns="False" CanUserAddRows="False"
+                  CanUserDeleteRows="False" CanUserReorderColumns="False"
+                  Background="#181825" RowBackground="#1E1E2E"
+                  AlternatingRowBackground="#252535"
+                  Foreground="#CDD6F4" BorderBrush="#45475A"
+                  HeadersVisibility="Column" GridLinesVisibility="None"
+                  SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridCheckBoxColumn Header="✓"
+                    Binding="{Binding Include, UpdateSourceTrigger=PropertyChanged}" Width="36"/>
+                <DataGridTextColumn Header="View Name"
+                    Binding="{Binding ViewName}"        Width="160" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Level Code"
+                    Binding="{Binding LevelCode, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                <DataGridTextColumn Header="Discipline"
+                    Binding="{Binding DisciplineCode, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                <DataGridTextColumn Header="Sub-Type"
+                    Binding="{Binding SubTypeCode, UpdateSourceTrigger=PropertyChanged}" Width="70"/>
+                <DataGridTextColumn Header="Description"
+                    Binding="{Binding Description, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                <DataGridTextColumn Header="Filename Preview"
+                    Binding="{Binding ExportFileName}"  Width="280" IsReadOnly="True"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Reorder buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Content="▲ Up"         Click="MoveUp_Click"       Margin="0,0,8,0"/>
+            <Button Content="▼ Down"       Click="MoveDown_Click"     Margin="0,0,8,0"/>
+            <Button Content="Select All"   Click="SelectAll_Click"    Margin="0,0,8,0"/>
+            <Button Content="Deselect All" Click="DeselectAll_Click"/>
+        </StackPanel>
+
+        <!-- Output folder -->
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Output Folder:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox   x:Name="TbFolder" Grid.Column="1" IsReadOnly="True" Background="#252535"/>
+            <Button    Grid.Column="2" Content="Browse…" Click="Browse_Click" Margin="8,0,0,0"/>
+        </Grid>
+
+        <!-- OK / Cancel -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Export"  IsDefault="True" Click="Ok_Click"
+                    Background="#A6E3A1" Foreground="#1E1E2E" Margin="0,0,8,0"/>
+            <Button Content="Cancel" IsCancel="True"  Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

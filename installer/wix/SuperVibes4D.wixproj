@@ -1,0 +1,16 @@
+<Project Sdk="WixToolset.Sdk/5.0.0">
+  <!--
+    WiX v5 project for the SuperVibes 4D MSI installer.
+
+    Prerequisites
+      dotnet tool install --global wix
+      wix extension add WixToolset.UI.wixext
+
+    Build (from this directory)
+      dotnet build -c Release
+  -->
+  <PropertyGroup>
+    <OutputName>SuperVibes4D</OutputName>
+    <OutputType>Package</OutputType>
+  </PropertyGroup>
+</Project>

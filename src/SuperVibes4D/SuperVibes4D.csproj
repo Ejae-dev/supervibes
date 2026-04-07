@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SuperVibes4D</RootNamespace>
+    <AssemblyName>SuperVibes4D</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>12</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Shared parameter definition file — deployed alongside the DLL -->
+    <Content Include="Resources\SuperVibes4D.SharedParameters.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Revit 2025 API references — set CopyLocal=false so they are not bundled -->
+    <Reference Include="RevitAPI">
+      <HintPath>C:\Program Files\Autodesk\Revit 2025\RevitAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="RevitAPIUI">
+      <HintPath>C:\Program Files\Autodesk\Revit 2025\RevitAPIUI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- ── Development: auto-deploy to Revit on Debug builds ──────────────── -->
+  <Target Name="DeployToRevit" AfterTargets="Build" Condition="'$(Configuration)'=='Debug'">
+    <PropertyGroup>
+      <RevitAddinsDir>$(APPDATA)\Autodesk\Revit\Addins\2025\</RevitAddinsDir>
+      <RevitPluginDir>$(RevitAddinsDir)SuperVibes4D\</RevitPluginDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(RevitPluginDir)" Condition="!Exists('$(RevitPluginDir)')"/>
+    <Copy SourceFiles="$(OutputPath)SuperVibes4D.dll"
+          DestinationFolder="$(RevitPluginDir)"
+          SkipUnchangedFiles="true"/>
+    <Copy SourceFiles="$(OutputPath)SuperVibes4D.pdb"
+          DestinationFolder="$(RevitPluginDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(OutputPath)SuperVibes4D.pdb')"/>
+    <Copy SourceFiles="$(OutputPath)Resources\SuperVibes4D.SharedParameters.txt"
+          DestinationFolder="$(RevitPluginDir)Resources\"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(OutputPath)Resources\SuperVibes4D.SharedParameters.txt')"/>
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\SuperVibes4D.addin"
+          DestinationFolder="$(RevitAddinsDir)"
+          SkipUnchangedFiles="false"/>
+    <!-- Patch the Assembly element to use the full absolute path so Revit finds the DLL
+         regardless of which Windows user profile is active. -->
+    <XmlPoke XmlInputPath="$(RevitAddinsDir)SuperVibes4D.addin"
+             Query="/RevitAddIns/AddIn/Assembly"
+             Value="$(RevitPluginDir)SuperVibes4D.dll" />
+    <Message Text="SuperVibes 4D deployed to $(RevitPluginDir)" Importance="high"/>
+  </Target>
+
+</Project>
