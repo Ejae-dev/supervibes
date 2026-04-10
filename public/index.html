@@ -42,29 +42,31 @@
   }
   .status-dot.running { background: #3fb950; }
 
-  /* --- Controls --- */
+  /* --- Controls: 3-row layout --- */
   .controls {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
+    gap: 8px;
     padding: 10px 20px;
     background: #161b22;
     border-bottom: 1px solid #30363d;
     flex-shrink: 0;
   }
-
-  .controls input[type="text"] {
-    flex: 1;
-    padding: 8px 12px;
-    background: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 6px;
-    color: #e6edf3;
-    font-size: 14px;
-    outline: none;
+  .controls-goal { width: 100%; }
+  .controls-project {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
   }
-  .controls input[type="text"]:focus { border-color: #58a6ff; }
-
+  .controls-options {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .controls textarea,
+  .controls input[type="text"],
   .controls select {
     padding: 8px 12px;
     background: #0d1117;
@@ -72,10 +74,27 @@
     border-radius: 6px;
     color: #e6edf3;
     font-size: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
     outline: none;
-    cursor: pointer;
   }
-
+  .controls textarea:focus,
+  .controls input[type="text"]:focus,
+  .controls select:focus { border-color: #58a6ff; }
+  .controls textarea#goalInput {
+    width: 100%;
+    resize: vertical;
+    min-height: 68px;
+    line-height: 1.5;
+    box-sizing: border-box;
+  }
+  .controls input.project-input { flex: 1; min-width: 180px; }
+  .controls .project-label {
+    font-size: 12px;
+    color: #8b949e;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .controls select { cursor: pointer; }
   .controls button {
     padding: 8px 16px;
     border: none;
@@ -84,11 +103,13 @@
     font-weight: 500;
     cursor: pointer;
     transition: opacity 0.15s;
+    white-space: nowrap;
   }
-  .controls button:hover { opacity: 0.85; }
+  .controls button:hover   { opacity: 0.85; }
   .controls button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-start { background: #238636; color: #fff; }
-  .btn-stop { background: #da3633; color: #fff; }
+  .btn-start    { background: #238636; color: #fff; }
+  .btn-stop     { background: #da3633; color: #fff; }
+  .btn-shutdown { background: #6e40c9; color: #fff; }
 
   /* --- Main Layout --- */
   .main {
@@ -180,6 +201,42 @@
 
   .log-entry.type-exit .log-icon { color: #ff7b72; }
   .log-entry.type-exit .log-msg { color: #fff; }
+
+  .log-entry.type-logpath .log-icon { color: #8b949e; }
+  .log-entry.type-logpath .log-msg { color: #8b949e; font-size: 12px; }
+  .log-entry.type-logpath .log-msg .log-detail { font-size: 11px; color: #666; }
+
+  /* --- Rate limit timer card --- */
+  .ratelimit-card {
+    margin: 10px 16px 4px;
+    background: #1c1a0e;
+    border: 1px solid #6e5a00;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .ratelimit-card .rl-title {
+    color: #e3b341;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .ratelimit-card .rl-countdown {
+    color: #ccc;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .ratelimit-card .rl-cancel {
+    padding: 5px 10px;
+    background: #6e1a1a;
+    border: 1px solid #da3633;
+    border-radius: 4px;
+    color: #ff7b72;
+    font-size: 12px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .ratelimit-card .rl-cancel:hover { background: #8a2020; }
 
   /* --- Terminals Sidebar --- */
   .panel-terminals {
@@ -274,6 +331,43 @@
     font-style: italic;
   }
 
+  /* --- Message box (visible while running) --- */
+  .controls-message {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .controls-message .msg-input {
+    flex: 1;
+    padding: 7px 12px;
+    background: #0d1117;
+    border: 1px solid #388bfd55;
+    border-radius: 6px;
+    color: #e6edf3;
+    font-size: 13px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    outline: none;
+  }
+  .controls-message .msg-input:focus { border-color: #58a6ff; }
+  .controls-message .msg-input::placeholder { color: #4a5568; }
+  .btn-send {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: #1f4e79;
+    color: #79c0ff;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .btn-send:hover { opacity: 0.85; }
+  .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .log-entry.type-usermsg .log-icon { color: #79c0ff; }
+  .log-entry.type-usermsg .log-msg  { color: #79c0ff; font-style: italic; }
+
   ::-webkit-scrollbar { width: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
@@ -291,31 +385,64 @@
 </header>
 
 <div class="controls">
-  <input type="text" id="goalInput" placeholder="Enter your goal..." />
-  <select id="terminalSelect">
-    <option value="auto">Auto</option>
-    <option value="1">1 Terminal</option>
-    <option value="2">2 Terminals</option>
-    <option value="3">3 Terminals</option>
-    <option value="4">4 Terminals</option>
-    <option value="5">5 Terminals</option>
-    <option value="6">6 Terminals</option>
-  </select>
-  <select id="modelSelect">
-    <option value="sonnet">Sonnet</option>
-    <option value="opus">Opus</option>
-    <option value="haiku">Haiku</option>
-  </select>
-  <select id="iterationSelect">
-    <option value="0">0 Iterations</option>
-    <option value="1">1 Iteration</option>
-    <option value="2">2 Iterations</option>
-    <option value="3">3 Iterations</option>
-    <option value="4">4 Iterations</option>
-    <option value="5">5 Iterations</option>
-  </select>
-  <button class="btn-start" id="btnStart" onclick="doStart()">Start</button>
-  <button class="btn-stop" id="btnStop" onclick="doStop()" disabled>Stop</button>
+
+  <!-- Row 1: Goal textarea -->
+  <div class="controls-goal">
+    <textarea id="goalInput" rows="3" placeholder="Enter your goal... (Ctrl+Enter to start)"></textarea>
+  </div>
+
+  <!-- Row 2: Project inputs -->
+  <div class="controls-project">
+    <span class="project-label">GitHub:</span>
+    <input type="text" id="githubRepoInput" class="project-input"
+           placeholder="owner/repo or https://github.com/owner/repo" />
+    <span class="project-label">Work dir:</span>
+    <input type="text" id="workDirInput" class="project-input"
+           placeholder="/path/to/project (leave blank for default)" />
+  </div>
+
+  <!-- Row 3: Options + buttons -->
+  <div class="controls-options" id="optionsRow">
+    <select id="terminalSelect">
+      <option value="auto">Auto</option>
+      <option value="1">1 Terminal</option>
+      <option value="2">2 Terminals</option>
+      <option value="3">3 Terminals</option>
+      <option value="4">4 Terminals</option>
+      <option value="5">5 Terminals</option>
+      <option value="6">6 Terminals</option>
+    </select>
+    <select id="modelSelect" title="Controller model">
+      <option value="sonnet">Sonnet</option>
+      <option value="opus">Opus</option>
+      <option value="haiku">Haiku</option>
+    </select>
+    <select id="workerModelSelect" title="Worker (agent) model">
+      <option value="haiku">Workers: Haiku</option>
+      <option value="sonnet">Workers: Sonnet</option>
+      <option value="opus">Workers: Opus</option>
+    </select>
+    <select id="iterationSelect">
+      <option value="0">0 Iterations</option>
+      <option value="1">1 Iteration</option>
+      <option value="2">2 Iterations</option>
+      <option value="3">3 Iterations</option>
+      <option value="4">4 Iterations</option>
+      <option value="5">5 Iterations</option>
+    </select>
+    <button class="btn-start"    id="btnStart"    onclick="doStart()">Start</button>
+    <button class="btn-stop"     id="btnStop"     onclick="doStop()"     disabled>Stop</button>
+    <button class="btn-shutdown" id="btnShutdown" onclick="doShutdown()">Shutdown</button>
+  </div>
+
+  <!-- Row 4: Message to orchestrator (only shown while running) -->
+  <div class="controls-message" id="msgRow" style="display:none;">
+    <input type="text" id="msgInput" class="msg-input"
+           placeholder="Message to orchestrator — queued and sent at next session boundary (Enter to send)" />
+    <button class="btn-send" id="btnSend" onclick="doSendMessage()">Send to Orchestrator</button>
+  </div>
+
+
 </div>
 
 <div class="main">
@@ -333,6 +460,11 @@
   </div>
   <div class="panel-terminals">
     <div class="panel-header">Terminals</div>
+    <div id="rateLimitCard" class="ratelimit-card" style="display:none;">
+      <div class="rl-title">Rate limit hit — auto-resume pending</div>
+      <div class="rl-countdown" id="rlCountdown">Calculating...</div>
+      <button class="rl-cancel" onclick="doCancelTimer()">Cancel timer and end work now</button>
+    </div>
     <div class="terminals-list" id="terminalsList">
       <div class="empty-state" id="terminalsEmpty">None</div>
     </div>
@@ -344,9 +476,13 @@
   const goalInput = document.getElementById("goalInput");
   const terminalSelect = document.getElementById("terminalSelect");
   const modelSelect = document.getElementById("modelSelect");
+  const workerModelSelect = document.getElementById("workerModelSelect");
   const iterationSelect = document.getElementById("iterationSelect");
   const btnStart = document.getElementById("btnStart");
   const btnStop = document.getElementById("btnStop");
+  const btnShutdown = document.getElementById("btnShutdown");
+  const githubRepoInput = document.getElementById("githubRepoInput");
+  const workDirInput = document.getElementById("workDirInput");
   const statusDot = document.getElementById("statusDot");
   const statusText = document.getElementById("statusText");
   const logBody = document.getElementById("logBody");
@@ -354,6 +490,9 @@
   const rawToggle = document.getElementById("rawToggle");
   const terminalsList = document.getElementById("terminalsList");
   const terminalsEmpty = document.getElementById("terminalsEmpty");
+  const msgRow = document.getElementById("msgRow");
+  const msgInput = document.getElementById("msgInput");
+  const btnSend = document.getElementById("btnSend");
 
   rawToggle.addEventListener("change", function() {
     if (rawToggle.checked) {
@@ -375,6 +514,9 @@
   let terminalPrompts = {};
   let expandedTerminals = {};
   let lastSessions = [];
+  // Rate limit timer state
+  let rateLimitResumeTime = null;
+  let rateLimitCountdownInterval = null;
 
   // --- Parsing ---
 
@@ -394,6 +536,24 @@
   }
 
   function parseLine(line) {
+    // Log file path
+    if (/^\[Log:\s/.test(line)) return { type: "logpath", icon: "#", msg: "Log file", detail: line.replace(/^\[Log:\s*/, "").replace(/\]$/, "") };
+
+    // User messages — live delivery or queued
+    if (/^\[User → orchestrator:/.test(line)) {
+      const text = line.replace(/^\[User → orchestrator:\s*/, "").replace(/\]$/, "");
+      return { type: "usermsg", icon: "»", msg: "You (live): " + text };
+    }
+    if (/^\[User message queued:/.test(line)) {
+      const text = line.replace(/^\[User message queued:\s*/, "").replace(/\]$/, "");
+      return { type: "usermsg", icon: "»", msg: "You (queued): " + text };
+    }
+
+    // Rate limit / recovery info lines
+    if (/^\[Rate limit|^\[Controller exited.*rate limit|^\[Waiting for rate limit|^\[Rate limit timer|^\[Continuation mode|^\[Rate limit reset|^\[2-hour auto/.test(line)) {
+      return { type: "info", icon: "!", msg: line.trim() };
+    }
+
     // --start
     let m = startRegex.exec(line);
     if (m) return { type: "start", icon: "+", msg: "Started terminal", detail: m[1], dir: m[2] };
@@ -467,7 +627,14 @@
     goalInput.disabled = running;
     terminalSelect.disabled = running;
     modelSelect.disabled = running;
+    workerModelSelect.disabled = running;
     iterationSelect.disabled = running;
+    githubRepoInput.disabled = running;
+    workDirInput.disabled = running;
+    btnShutdown.disabled = false;  // always clickable
+    // Show the message box only while a session is active
+    msgRow.style.display = running ? "" : "none";
+    if (!running) msgInput.value = "";
   }
 
   function isNearBottom(el) {
@@ -607,7 +774,17 @@
       if (data.goal) goalInput.value = data.goal;
       if (data.terminalCount) terminalSelect.value = String(data.terminalCount);
       if (data.model) modelSelect.value = data.model;
+      if (data.workerModel) workerModelSelect.value = data.workerModel;
       if (data.iterations !== undefined) iterationSelect.value = String(data.iterations);
+      if (data.githubRepo) githubRepoInput.value = data.githubRepo;
+      if (data.workDir)    workDirInput.value    = data.workDir;
+
+      // Restore rate limit timer if active
+      if (data.rateLimitActive && data.rateLimitResumeTime) {
+        startRateLimitCountdown(data.rateLimitResumeTime);
+      } else {
+        stopRateLimitCountdown();
+      }
 
       // Re-parse all buffered lines into log entries
       controllerLines = data.controllerOutput || [];
@@ -619,6 +796,15 @@
       }
       renderLog();
       renderTerminals(data.sessions);
+    });
+
+    eventSource.addEventListener("ratelimit", function(e) {
+      const data = JSON.parse(e.data);
+      if (data.active && data.resumeTime) {
+        startRateLimitCountdown(data.resumeTime);
+      } else {
+        stopRateLimitCountdown();
+      }
     });
 
     eventSource.addEventListener("controller", function(e) {
@@ -660,7 +846,10 @@
 
     const terminalCount = terminalSelect.value;
     const model = modelSelect.value;
+    const workerModel = workerModelSelect.value;
     const iterations = parseInt(iterationSelect.value) || 0;
+    const githubRepo = githubRepoInput.value.trim();
+    const workDir = workDirInput.value.trim();
     currentIter = 0;
     totalIters = iterations;
     controllerLines = [];
@@ -668,16 +857,19 @@
     terminalPrompts = {};
     expandedTerminals = {};
     logBody.innerHTML = "";
+    stopRateLimitCountdown();
     renderTerminals([]);
 
     try {
       const res = await fetch("/api/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ goal, terminalCount, model, iterations }),
+        body: JSON.stringify({ goal, terminalCount, model, workerModel, iterations, githubRepo, workDir }),
       });
       const data = await res.json();
-      if (!res.ok) alert(data.error || "Failed to start");
+      if (!res.ok) { alert(data.error || "Failed to start"); return; }
+      // Auto-fill the resolved workDir (e.g. after a git clone)
+      if (data.workDir) workDirInput.value = data.workDir;
     } catch (err) {
       alert("Failed to connect to server");
     }
@@ -687,8 +879,86 @@
     try { await fetch("/api/stop", { method: "POST" }); } catch (_) {}
   };
 
+  window.doCancelTimer = async function() {
+    try { await fetch("/api/cancel-timer", { method: "POST" }); } catch (_) {}
+  };
+
+  function fmtDuration(ms) {
+    if (ms <= 0) return "any moment now...";
+    const totalSec = Math.ceil(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
+  function startRateLimitCountdown(resumeTime) {
+    stopRateLimitCountdown();
+    rateLimitResumeTime = resumeTime ? new Date(resumeTime) : null;
+    const card = document.getElementById("rateLimitCard");
+    const countdown = document.getElementById("rlCountdown");
+    if (!rateLimitResumeTime) { card.style.display = "none"; return; }
+
+    card.style.display = "";
+    function tick() {
+      const remaining = rateLimitResumeTime - Date.now();
+      countdown.textContent = "Resuming in: " + fmtDuration(remaining) +
+        " (at " + rateLimitResumeTime.toLocaleTimeString() + ")";
+    }
+    tick();
+    rateLimitCountdownInterval = setInterval(tick, 1000);
+  }
+
+  function stopRateLimitCountdown() {
+    if (rateLimitCountdownInterval) {
+      clearInterval(rateLimitCountdownInterval);
+      rateLimitCountdownInterval = null;
+    }
+    rateLimitResumeTime = null;
+    document.getElementById("rateLimitCard").style.display = "none";
+  }
+
+  window.doShutdown = async function() {
+    if (!confirm("Shutdown the server? This stops all agents and exits the Node.js process.")) return;
+    try { await fetch("/api/shutdown", { method: "POST" }); } catch (_) {}
+    statusText.textContent = "Server shut down";
+    statusDot.className = "status-dot stopped";
+  };
+
+  window.doSendMessage = async function() {
+    const msg = msgInput.value.trim();
+    if (!msg || !isRunning) return;
+    msgInput.value = "";
+    btnSend.disabled = true;
+    try {
+      const res = await fetch("/api/send-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || "Failed to send message");
+        msgInput.value = msg; // restore so user can retry
+      }
+    } catch (_) {
+      alert("Failed to connect to server");
+      msgInput.value = msg;
+    } finally {
+      btnSend.disabled = false;
+      msgInput.focus();
+    }
+  };
+
+  msgInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); doSendMessage(); }
+  });
+
   goalInput.addEventListener("keydown", function(e) {
-    if (e.key === "Enter" && !isRunning) doStart();
+    // Textarea uses plain Enter for newlines — use Ctrl/Cmd+Enter to start
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !isRunning) doStart();
   });
 
   // --- Init ---
@@ -701,7 +971,10 @@
       if (data.goal) goalInput.value = data.goal;
       if (data.terminalCount) terminalSelect.value = String(data.terminalCount);
       if (data.model) modelSelect.value = data.model;
+      if (data.workerModel) workerModelSelect.value = data.workerModel;
       if (data.iterations !== undefined) iterationSelect.value = String(data.iterations);
+      if (data.githubRepo) githubRepoInput.value = data.githubRepo;
+      if (data.workDir)    workDirInput.value    = data.workDir;
     })
     .catch(() => {})
     .finally(() => connectSSE());
